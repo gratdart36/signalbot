@@ -36,7 +36,7 @@ function Chart({id,bars,set,T,fc,lines}){const el=R(),o=R({});
  return html`<div class="c"><div id="chart" ref=${el}></div></div>`}
 
 function App(){
- const [sym,setSym]=S(load("sym","frxEURUSD")),[tf,setTf]=S(load("tf","15m")),[nonce,setNonce]=S(0),[tab,setTab]=S("Signal"),[lines,setLines]=S(true),[sound,setSound]=S(false),[news,setNews]=S([]),[scan,setScan]=S(null),[bal,setBal]=S(load("bal","100")),[risk,setRisk]=S(1),[now,setNow]=S(Date.now());
+ const [sym,setSym]=S(load("sym","frxEURUSD")),[tf,setTf]=S(load("tf","15m")),[nonce,setNonce]=S(0),[tab,setTab]=S("Forecast"),[lines,setLines]=S(true),[sound,setSound]=S(false),[news,setNews]=S([]),[scan,setScan]=S(null),[bal,setBal]=S(load("bal","100")),[risk,setRisk]=S(1),[now,setNow]=S(Date.now());
  const {raw,htf,status}=useFeed(sym,tf,nonce),[g]=TF[tf];
  const bars=M(()=>agg(raw,g),[raw]),closed=bars.slice(0,-1),ready=closed.length>=60;
  const A=M(()=>{if(!ready)return null;const T=trend(closed),V=reversal(closed),c=closed.map(b=>b.c),drift=(last(c)-c[c.length-11])/10,rev=V.conf>=50?(V.dir=="BUY"?1:-1)*T.atr*.15*V.conf/100:0;let y=last(c);
@@ -66,12 +66,12 @@ function App(){
  <button class=${sound?"on":""} onClick=${()=>{window.Notification?.requestPermission();setSound(!sound)}}>🔔 Alerts</button><button onClick=${scanAll} disabled=${!!scan?.busy}>🔍 ${scan?.busy||"Scan all"}</button>
  ${scan&&html`<div class="c">${scan.out.map(x=>html`<button key=${x.p} class=${x.s.dir} onClick=${()=>setSym(x.p)}>${nameOf(x.p)} ${x.s.dir} ${x.s.conf}%</button>`)}${!scan.busy&&!scan.out.length&&"No setups right now."}</div>`}
  <div class="c"><small>${nameOf(sym)} · ${status}</small><div class=${"big "+dir}>${price?f(price):"—"} ${dir=="up"?"▲":dir=="down"?"▼":""}</div><small>Candle closes in ${Math.floor(left/3600)}h ${Math.floor(left/60)%60}m ${left%60}s</small></div>
- <${Chart} key=${sym+tf} id=${sym+tf} bars=${bars} set=${set} T=${A?.T} fc=${A?.fc} lines=${lines}/>
+ ${A&&html`<div class="c"><b class=${"v "+sig}>${sig}${set?" · "+set.type:""}</b><small>Confidence score ${conf}%</small><div class="bar"><i style=${{width:conf+"%"}}></i></div></div>
+   ${set&&html`<div class="g">${card("Entry",f(set.entry))}${card("Stop Loss",f(set.sl),"down")}${set.tp.map((v,i)=>html`<${React.Fragment} key=${i}>${card("TP"+(i+1),f(v),"up")}<//>`)}${card("R:R to TP2","1 : 2")}</div>`}`}
  ${warns.map(w=>html`<div key=${w} class="c w">${w}</div>`)}
- <div class="row">${["Signal","Analysis","Risk","News"].map(t=>html`<button key=${t} class=${t==tab?"on":""} onClick=${()=>setTab(t)}>${t}</button>`)}</div>
- ${!A?html`<div class="c">Waiting for candle data…</div>`:tab=="Signal"?html`<div class="c"><b class=${"v "+sig}>${sig}${set?" · "+set.type:""}</b><small>Confidence score ${conf}%</small><div class="bar"><i style=${{width:conf+"%"}}></i></div></div>
-   ${set&&html`<div class="g">${card("Entry",f(set.entry))}${card("Stop Loss",f(set.sl),"down")}${set.tp.map((v,i)=>html`<${React.Fragment} key=${i}>${card("TP"+(i+1),f(v),"up")}<//>`)}${card("R:R to TP2","1 : 2")}</div>`}
-   <div class="c">🔮 Next 10 candles: drifting to about ${f(last(A.fc))} (±${f(A.T.atr*3.2)}). A projection only.<br/>🧪 Last 200 candles: ${A.hist} (ignores spread).</div>`
+ <${Chart} key=${sym+tf} id=${sym+tf} bars=${bars} set=${set} T=${A?.T} fc=${A?.fc} lines=${lines}/>
+ <div class="row">${["Forecast","Analysis","Risk","News"].map(t=>html`<button key=${t} class=${t==tab?"on":""} onClick=${()=>setTab(t)}>${t}</button>`)}</div>
+ ${!A?html`<div class="c">Waiting for candle data…</div>`:tab=="Forecast"?html`<div class="c">🔮 Next 10 candles: drifting to about ${f(last(A.fc))} (±${f(A.T.atr*3.2)}). A projection only.<br/>🧪 Last 200 candles: ${A.hist} (ignores spread).</div>`
  :tab=="Analysis"?html`<div class="g">${card("Trend",A.T.structure)}${card("Higher TF",ht)}${card("RSI 14",A.T.rsi.toFixed(1))}${card("Trend score",A.T.score)}</div>
    <div class="c">Support <span class="up">${A.T.sup.map(f).join(" · ")||"none"}</span><br/>Resistance <span class="down">${A.T.res.map(f).join(" · ")||"none"}</span></div>
    <div class="c">${[...A.T.why,...A.V.why].map((w,i)=>html`<div key=${i}>✔ ${w}</div>`)}</div><button onClick=${()=>navigator.clipboard.writeText(report)}>📋 Copy report</button>`
